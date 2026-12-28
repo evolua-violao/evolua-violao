@@ -396,4 +396,514 @@
     };
 
     function renderChordSVG(name, subtitle = '') {
-      const data = CHORD_DB[name] || { open: ['x','0','0','0','
+      const data = CHORD_DB[name] || { open: ['x','0','0','0','0','0'], dots: [] };
+      const xs = [22, 38, 54, 70, 86, 102];
+      const ys = [36, 56, 76, 96, 116];
+      let svg = `<svg viewBox="0 0 124 132" class="w-24 h-28 mx-auto">`;
+      svg += `<rect x="22" y="34" width="80" height="4" fill="#f8fafc"/>`;
+      ys.slice(1).forEach(y => { svg += `<line x1="22" y1="${y}" x2="102" y2="${y}" stroke="#64748b" stroke-width="1.3"/>`; });
+      xs.forEach((x, i) => { svg += `<line x1="${x}" y1="34" x2="${x}" y2="116" stroke="#94a3b8" stroke-width="${1.8 - i * 0.15}"/>`; });
+      if (data.barre) {
+        const by = 36 + (data.barre - 1) * 20 + 10;
+        svg += `<rect x="18" y="${by - 6}" width="88" height="12" rx="6" fill="#f59e0b" opacity="0.9"/>`;
+      }
+      (data.open || []).forEach((mark, idx) => {
+        const x = xs[idx] || 22;
+        if (mark === 'x') svg += `<text x="${x}" y="24" text-anchor="middle" fill="#ef4444" font-size="11" font-weight="900">✕</text>`;
+        if (mark === '0') svg += `<circle cx="${x}" cy="20" r="4" fill="none" stroke="#10b981" stroke-width="1.8"/>`;
+      });
+      (data.dots || []).forEach(([strNum, fret, finger]) => {
+        const x = xs[6 - strNum] || 54;
+        const y = 36 + (fret - 1) * 20 + 10;
+        svg += `<circle cx="${x}" cy="${y}" r="8" fill="#f59e0b" stroke="#fff" stroke-width="1.2"/>`;
+        svg += `<text x="${x}" y="${y + 3.5}" text-anchor="middle" fill="#fff" font-size="9" font-weight="900">${finger}</text>`;
+      });
+      svg += `</svg>`;
+      return `
+        <button type="button" onclick="AudioEngine.playStrum('${name.replace(/'/g, "\\'")}')" class="p-3 rounded-2xl bg-slate-900 border border-slate-800 hover:border-amber-500/60 transition text-center space-y-1 cursor-pointer">
+          <div class="font-black text-sm text-amber-400">${name}</div>
+          ${subtitle ? `<div class="text-[10px] text-slate-400">${subtitle}</div>` : ''}
+          ${svg}
+          <div class="text-[10px] text-emerald-400 font-semibold">▶ Ouvir acorde</div>
+        </button>
+      `;
+    }
+
+    const StrumAnimator = {
+      timer: null,
+      stop() {
+        if (this.timer) { clearInterval(this.timer); this.timer = null; }
+        document.querySelectorAll('[data-strum-step]').forEach(el => el.classList.remove('ring-2', 'ring-amber-400', 'scale-105'));
+      },
+      play(id, stepsJson) {
+        this.stop();
+        const steps = JSON.parse(decodeURIComponent(stepsJson));
+        let i = 0;
+        const run = () => {
+          document.querySelectorAll(`[data-strum-group="${id}"] [data-strum-step]`).forEach(el => el.classList.remove('ring-2', 'ring-amber-400', 'scale-105'));
+          const step = steps[i % steps.length];
+          const el = document.querySelector(`[data-strum-group="${id}"] [data-strum-step="${i % steps.length}"]`);
+          if (el) el.classList.add('ring-2', 'ring-amber-400', 'scale-105');
+          AudioEngine.playStrum('C', step.dir, !!step.mute);
+          i++;
+          if (i >= steps.length * 2) this.stop();
+        };
+        run();
+        this.timer = setInterval(run, 420);
+      }
+    };
+
+    function renderStrumPattern(title, summary, steps) {
+      const id = 'strum-' + title.replace(/\W+/g, '').toLowerCase();
+      const encoded = encodeURIComponent(JSON.stringify(steps));
+      return `
+        <div data-strum-group="${id}" class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-sm text-amber-400">${title}</div>
+              <div class="text-xs font-mono text-slate-400">${summary}</div>
+            </div>
+            <button type="button" onclick="StrumAnimator.play('${id}', '${encoded}')" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold">▶ Ouvir Batida</button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${steps.map((s, idx) => `
+              <div data-strum-step="${idx}" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-center min-w-[54px] transition">
+                <div class="text-base font-black ${s.mute ? 'text-rose-400' : 'text-emerald-400'}">${s.mute ? '✕' : (s.dir === 'up' ? '↑' : '↓')}</div>
+                <div class="text-[10px] font-mono text-slate-400">${s.count}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    const ILLUSTRATIONS = {
+      postureGuide: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Postura:</strong> Coluna ereta, cintura do violão na perna direita e braço levemente elevado.</div>`,
+      headstockStrings: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Afinação padrão (440 Hz):</strong> 6ª E (Mi) • 5ª A (Lá) • 4ª D (Ré) • 3ª G (Sol) • 2ª B (Si) • 1ª E (Mi).</div>`,
+      guitarAnatomy: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Anatomia:</strong> Cabeça, tarraxas, pestana, braço, trastes, casas, boca, cavalete e corpo.</div>`,
+      handsAnatomy: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Mãos:</strong> Esquerda 1-2-3-4 (dedos) • Direita P-I-M-A (polegar, indicador, médio, anelar).</div>`,
+      fretPlacement: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Dica:</strong> Aperte perto do traste da frente, nunca em cima dele.</div>`,
+      tunerScreen: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Afinador:</strong> Ponteiro verde no centro = corda afinada.</div>`,
+      chordReadingExplained: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Diagramas:</strong> ✕ = não tocar • ○ = corda solta • bolinhas = dedos nas casas.</div>`,
+      barreTechnique: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Pestana:</strong> Gire levemente o dedo 1 para usar a lateral mais firme e mantenha o polegar ao centro atrás do braço.</div>`,
+      capoConcept: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Capotraste:</strong> Funciona como pestana móvel para transpor o tom sem pestana.</div>`,
+      octaveRule: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Oitavas:</strong> Pule 1 corda para baixo e avance 2 casas.</div>`,
+      fingerExercise1234: () => `
+        <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <span id="ex1234StepBadge" class="text-xs font-extrabold text-amber-400">6ª Corda • 1ª Casa • Dedo 1</span>
+            <span id="ex1234Counter" class="text-xs font-mono text-slate-400">Passo 1 / 24</span>
+          </div>
+          <svg viewBox="0 0 600 165" class="w-full h-auto">
+            <rect x="90" y="20" width="465" height="125" rx="8" fill="#451a03" stroke="#92400e" stroke-width="2"/>
+            <line id="exLine0" x1="90" y1="36" x2="555" y2="36" stroke="#fbbf24" stroke-width="3"/>
+            <line id="exLine1" x1="90" y1="56" x2="555" y2="56" stroke="#fbbf24" stroke-width="2.5"/>
+            <line id="exLine2" x1="90" y1="76" x2="555" y2="76" stroke="#fbbf24" stroke-width="2"/>
+            <line id="exLine3" x1="90" y1="96" x2="555" y2="96" stroke="#e2e8f0" stroke-width="1.6"/>
+            <line id="exLine4" x1="90" y1="116" x2="555" y2="116" stroke="#e2e8f0" stroke-width="1.3"/>
+            <line id="exLine5" x1="90" y1="136" x2="555" y2="136" stroke="#e2e8f0" stroke-width="1"/>
+            <g id="ex1234Trail"></g>
+            <g id="ex1234DotGroup" transform="translate(150, 36)">
+              <circle id="ex1234DotCircle" r="11" fill="#f59e0b" stroke="#fff" stroke-width="2"/>
+              <text id="ex1234DotText" y="4" text-anchor="middle" fill="#fff" font-size="11" font-weight="900">1</text>
+            </g>
+          </svg>
+          <div class="flex gap-2">
+            <button id="ex1234PlayBtn" onclick="FingerExerciseAnimator.toggle()" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold">⏸ Pausar</button>
+            <select id="ex1234Speed" onchange="FingerExerciseAnimator.setSpeed(this.value)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-xs font-bold">
+              <option value="850">Lento</option>
+              <option value="520" selected>Médio</option>
+              <option value="300">Rápido</option>
+            </select>
+          </div>
+        </div>
+      `
+    };
+
+    const FingerExerciseAnimator = {
+      timer: null, step: 0, speed: 520, isPlaying: true,
+      fretX: [150, 260, 370, 480],
+      stringY: [36, 56, 76, 96, 116, 136],
+      fingerColors: ['#f59e0b', '#0284c7', '#10b981', '#ec4899'],
+      start() {
+        this.stop();
+        if (!document.getElementById('ex1234DotGroup')) return;
+        this.isPlaying = true;
+        this.renderStep();
+        this.timer = setInterval(() => { this.step = (this.step + 1) % 24; this.renderStep(); }, this.speed);
+      },
+      stop() { clearInterval(this.timer); this.timer = null; },
+      toggle() {
+        const btn = document.getElementById('ex1234PlayBtn');
+        if (this.isPlaying) { this.stop(); this.isPlaying = false; if (btn) btn.textContent = '▶ Continuar'; }
+        else { this.start(); if (btn) btn.textContent = '⏸ Pausar'; }
+      },
+      setSpeed(v) { this.speed = parseInt(v, 10) || 520; if (this.isPlaying) this.start(); },
+      renderStep() {
+        const g = document.getElementById('ex1234DotGroup');
+        if (!g) return this.stop();
+        const s = Math.floor(this.step / 4), f = this.step % 4;
+        g.setAttribute('transform', `translate(${this.fretX[f]}, ${this.stringY[s]})`);
+        document.getElementById('ex1234DotCircle')?.setAttribute('fill', this.fingerColors[f]);
+        const t = document.getElementById('ex1234DotText'); if (t) t.textContent = String(f + 1);
+        const b = document.getElementById('ex1234StepBadge'); if (b) b.textContent = `${6 - s}ª Corda • ${f + 1}ª Casa • Dedo ${f + 1}`;
+        const c = document.getElementById('ex1234Counter'); if (c) c.textContent = `Passo ${this.step + 1} / 24`;
+      }
+    };
+
+    const SONGS_DB = [
+      { id: 'tempo-perdido', title: 'Tempo Perdido', artist: 'Legião Urbana', rhythm: 'Pop Rock', chords: ['C','Am','Em'], url: 'https://www.cifraclub.com.br/legiao-urbana/tempo-perdido/simplificada.html' },
+      { id: 'pais-e-filhos', title: 'Pais e Filhos', artist: 'Legião Urbana', rhythm: 'Pop Rock', chords: ['C','D','G','Em'], url: 'https://www.cifraclub.com.br/legiao-urbana/pais-filhos/simplificada.html' },
+      { id: 'que-sorte-a-nossa', title: 'Que Sorte a Nossa', artist: 'Matheus & Kauan', rhythm: 'Sertanejo', chords: ['G','D','Em','C'], url: 'https://www.cifraclub.com.br/matheus-kauan/que-sorte-a-nossa/simplificada.html' },
+      { id: 'trevo-tu', title: 'Trevo (Tu)', artist: 'ANAVITÓRIA', rhythm: 'Dedilhado / MPB', chords: ['C','G','Am','F'], url: 'https://www.cifraclub.com.br/anavitoria/trevo-tu/simplificada.html' }
+    ];
+
+    function renderSongItem(id) {
+      const s = SONGS_DB.find(x => x.id === id);
+      if (!s) return '';
+      return `<div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-950 border border-slate-800"><div><div class="font-bold text-sm">${s.title}</div><div class="text-xs text-slate-400">${s.artist} • ${s.rhythm}</div></div><a href="${s.url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold">Cifra</a></div>`;
+    }
+
+    const MODULES = [
+      { id: 'mod-inicio', group: 'Início', title: 'Boas-vindas, Anatomia & Afinação', render: () => `<div class="space-y-4"><div class="p-6 rounded-3xl bg-slate-900 border border-slate-800"><h2 class="text-2xl font-black text-amber-400">Evolua Escola de Violão</h2><p class="text-sm text-slate-300 mt-2">Método completo do zero ao avançado com áudio, cifra e afinador.</p></div>${ILLUSTRATIONS.postureGuide()}${ILLUSTRATIONS.headstockStrings()}${ILLUSTRATIONS.handsAnatomy()}</div>` },
+      { id: 'mod-aula01', group: 'Iniciante', title: 'Aula 01: Primeiros Acordes e Batidas', render: () => `<div class="space-y-4"><h2 class="text-2xl font-black">Aula 01 • Acordes Naturais</h2>${ILLUSTRATIONS.fingerExercise1234()}<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">${['C','D','E','G','A','Am','Dm','Em'].map(c => renderChordSVG(c)).join('')}</div>${renderStrumPattern('Pop Rock 1', '↓ ↓ ↑ ↑ ↓ ↑', [{dir:'down',count:'1'},{dir:'down',count:'2'},{dir:'up',count:'e'},{dir:'up',count:'3'},{dir:'down',count:'4'},{dir:'up',count:'e'}])}</div>` },
+      { id: 'mod-bonus14', group: 'Iniciante', title: 'Bônus: Repertório Fácil', render: () => `<div class="space-y-3"><h2 class="text-2xl font-black">Repertório Inicial</h2>${SONGS_DB.map(s => renderSongItem(s.id)).join('')}</div>` },
+      { id: 'mod-aula02', group: 'Iniciante', title: 'Aula 02: Pestanas e Substituições', render: () => `<div class="space-y-4"><h2 class="text-2xl font-black">Pestanas</h2>${ILLUSTRATIONS.barreTechnique()}<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">${['F','Bm','F#m','C#m'].map(c => renderChordSVG(c)).join('')}</div></div>` },
+      { id: 'mod-aula03', group: 'Iniciante', title: 'Aula 03: Notas no Braço', render: () => `<div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 text-sm">Escala cromática: C, C#, D, D#, E, F, F#, G, G#, A, A#, B.</div>` },
+      { id: 'mod-aula04', group: 'Iniciante', title: 'Aula 04: Como Ler Cifras', render: () => `<div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 text-sm">C=Dó, D=Ré, E=Mi, F=Fá, G=Sol, A=Lá, B=Si.</div>` },
+      { id: 'mod-aulas05-14', group: 'Ritmos', title: 'Aulas 05 a 14: Ritmos Brasileiros', render: () => `<div class="space-y-3">${renderStrumPattern('Sertanejo', '↓ ↑ ↓ ↑', [{dir:'down',count:'1'},{dir:'up',count:'e'},{dir:'down',count:'2',mute:true},{dir:'up',count:'e'}])}</div>` },
+      { id: 'mod-avancado1', group: 'Avançado', title: 'Módulo 1: Acordes Com 7ª e 9ª', render: () => `<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">${['C7M','D7M','Am7','D9'].map(c => renderChordSVG(c)).join('')}</div>` },
+      { id: 'mod-avancado2', group: 'Avançado', title: 'Módulo 2: CAGED e Capotraste', render: () => `<div class="space-y-3">${ILLUSTRATIONS.capoConcept()}${ILLUSTRATIONS.octaveRule()}</div>` },
+      { id: 'mod-avancado3-6', group: 'Avançado', title: 'Módulos 3 a 6: Campo Harmônico', render: () => `<div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 text-sm font-mono">C - Dm - Em - F - G - Am - B°</div>` },
+      { id: 'mod-avancado7', group: 'Avançado', title: 'Módulo 7: Tablatura e Pentatônica', render: () => `<pre class="p-4 rounded-2xl bg-slate-900 text-sky-400 text-xs tab-scroll">E |---5-8---|\nB |---5-8---|\nG |---5-7---|</pre>` },
+      { id: 'mod-repertorio-geral', group: 'Repertório', title: 'Catálogo de Músicas', render: () => `<div class="space-y-3"><input id="songCatalogSearch" type="text" placeholder="Buscar música..." oninput="filterSongsCatalog()" class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm" /><div id="songsCatalogList" class="space-y-2">${SONGS_DB.map(s => renderSongItem(s.id)).join('')}</div></div>` }
+    ];
+
+    let currentModuleIndex = 0;
+    let completedModules = JSON.parse(localStorage.getItem('evolua_violao_completed') || '[]');
+
+    function saveStudentProfile(profile) {
+      try { localStorage.setItem('evolua_student_profile', JSON.stringify(profile)); } catch {}
+    }
+    function loadStudentProfile() {
+      try { return JSON.parse(localStorage.getItem('evolua_student_profile') || 'null'); } catch { return null; }
+    }
+    function saveProgress() {
+      localStorage.setItem('evolua_violao_completed', JSON.stringify(completedModules));
+      updateProgressUI();
+      if (typeof window.syncEvoluaProgressToCloud === 'function') {
+        window.syncEvoluaProgressToCloud(completedModules);
+      }
+    }
+    function updateProgressUI() {
+      const pct = Math.round((completedModules.length / MODULES.length) * 100);
+      document.getElementById('globalProgressBar').style.width = pct + '%';
+      document.getElementById('sidebarProgressBar').style.width = pct + '%';
+      document.getElementById('progressText').textContent = pct + '%';
+      document.getElementById('completedCountText').textContent = `${completedModules.length} de ${MODULES.length} módulos concluídos`;
+    }
+    function renderSidebar() {
+      const nav = document.getElementById('moduleNav');
+      nav.innerHTML = MODULES.map((m, i) => `
+        <button onclick="selectModule(${i})" type="button" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 ${i === currentModuleIndex ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'text-slate-300 hover:bg-slate-800'}">
+          <span class="truncate">${m.title}</span>
+          ${completedModules.includes(m.id) ? '<span class="text-emerald-400">✓</span>' : ''}
+        </button>
+      `).join('');
+    }
+    function selectModule(index) {
+      if (index < 0 || index >= MODULES.length) return;
+      NarrationEngine.stop();
+      StrumAnimator.stop();
+      currentModuleIndex = index;
+      const mod = MODULES[index];
+      const container = document.getElementById('lessonContainer');
+      container.innerHTML = `<div id="narrate-${mod.id}" class="space-y-4">
+        <div class="narration-toolbar flex items-center justify-end gap-2">
+          <select onchange="NarrationEngine.setRate(this.value)" class="px-2 py-1 rounded-lg bg-slate-800 text-xs">
+            <option value="0.75">0.75x</option><option value="1" selected>1.0x</option><option value="1.25">1.25x</option>
+          </select>
+          <button type="button" data-narrate-btn="narrate-${mod.id}" onclick="NarrationEngine.toggle('narrate-${mod.id}', this)" class="px-3 py-1 rounded-lg bg-amber-500/15 text-amber-300 text-xs font-bold">🔊 Ouvir</button>
+        </div>
+        ${mod.render()}
+      </div>`;
+      if (mod.id === 'mod-aula01') FingerExerciseAnimator.start(); else FingerExerciseAnimator.stop();
+      renderSidebar();
+      updateProgressUI();
+      closeSidebar();
+    }
+    function navigateModule(delta) { selectModule(currentModuleIndex + delta); }
+    function completeCurrentAndNext() {
+      const mod = MODULES[currentModuleIndex];
+      if (!completedModules.includes(mod.id)) { completedModules.push(mod.id); saveProgress(); }
+      if (currentModuleIndex < MODULES.length - 1) selectModule(currentModuleIndex + 1);
+    }
+    function openSongsCatalog() { const i = MODULES.findIndex(m => m.id === 'mod-repertorio-geral'); if (i >= 0) selectModule(i); }
+    function filterSongsCatalog() {
+      const q = (document.getElementById('songCatalogSearch')?.value || '').toLowerCase().trim();
+      const list = document.getElementById('songsCatalogList');
+      if (!list) return;
+      list.innerHTML = SONGS_DB.filter(s => !q || s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q)).map(s => renderSongItem(s.id)).join('');
+    }
+    function toggleToolModal(id) {
+      const m = document.getElementById(id);
+      if (!m) return;
+      m.classList.toggle('hidden');
+      if (id === 'chordFinderModal' && !m.classList.contains('hidden')) renderChordSearchResults('');
+      if (id === 'metronomeModal' && m.classList.contains('hidden')) stopMetronome();
+      if (id === 'tunerModal' && m.classList.contains('hidden') && typeof window.stopEvoluaTuner === 'function') window.stopEvoluaTuner();
+    }
+    function renderChordSearchResults(q) {
+      const el = document.getElementById('chordSearchResults');
+      if (!el) return;
+      const query = (q || '').trim().toLowerCase();
+      el.innerHTML = Object.keys(CHORD_DB).filter(k => !query || k.toLowerCase().includes(query)).map(k => renderChordSVG(k)).join('');
+    }
+    function closeSidebar() {
+      document.getElementById('sidebar')?.classList.add('-translate-x-full');
+      document.getElementById('sidebarOverlay')?.classList.add('hidden');
+    }
+    document.getElementById('mobileMenuBtn')?.addEventListener('click', () => {
+      document.getElementById('sidebar')?.classList.remove('-translate-x-full');
+      document.getElementById('sidebarOverlay')?.classList.remove('hidden');
+    });
+    document.getElementById('themeToggle')?.addEventListener('click', () => document.documentElement.classList.toggle('dark'));
+
+    function buildPixPayload(key, name, city) {
+      const f = (id, v) => id + String(v.length).padStart(2, '0') + v;
+      const base = f('00','01') + f('26', f('00','br.gov.bcb.pix') + f('01',key)) + f('52','0000') + f('53','986') + f('58','BR') + f('59',name.slice(0,25)) + f('60',city.slice(0,15)) + f('62',f('05','***')) + '6304';
+      let crc = 0xFFFF;
+      for (let i = 0; i < base.length; i++) { crc ^= base.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1), crc &= 0xFFFF; }
+      return base + crc.toString(16).toUpperCase().padStart(4, '0');
+    }
+    function renderPix() {
+      const payload = buildPixPayload('4303f5c2-14a7-4bcf-9628-b2fbd8ad2542', 'FLAVIO NIGHTS', 'SAO PAULO');
+      const input = document.getElementById('pixCopyPasteCode'); if (input) input.value = payload;
+      const box = document.getElementById('pixQrCanvasBox');
+      if (box && typeof QRCode !== 'undefined') { box.innerHTML = ''; new QRCode(box, { text: payload, width: 190, height: 190 }); }
+    }
+    function showGateStep2() {
+      const p = loadStudentProfile();
+      document.getElementById('gateWelcomeStudentName').textContent = (p?.name || 'Aluno').split(' ')[0];
+      document.getElementById('gateStep1').classList.add('hidden');
+      document.getElementById('gateStep2').classList.remove('hidden');
+    }
+    function backToStep1() {
+      document.getElementById('gateStep2').classList.add('hidden');
+      document.getElementById('gateStep1').classList.remove('hidden');
+    }
+    function copyPixCodeToClipboard() {
+      const input = document.getElementById('pixCopyPasteCode');
+      if (!input) return;
+      navigator.clipboard?.writeText(input.value).catch(() => {});
+      input.select(); document.execCommand('copy');
+      document.getElementById('pixCopyStatus')?.classList.remove('hidden');
+    }
+    function unlockCourseAfterPix() { document.getElementById('accessGateOverlay')?.classList.add('hidden'); }
+    function openPixSupportModal() {
+      renderPix();
+      showGateStep2();
+      document.getElementById('accessGateOverlay')?.classList.remove('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderPix();
+      selectModule(0);
+    });
+  </script>
+
+  <script>
+  (() => {
+    const STRINGS = [
+      { id: 6, note: 'E2', name: 'Mi', freq: 82.41 },
+      { id: 5, note: 'A2', name: 'Lá', freq: 110.00 },
+      { id: 4, note: 'D3', name: 'Ré', freq: 146.83 },
+      { id: 3, note: 'G3', name: 'Sol', freq: 196.00 },
+      { id: 2, note: 'B3', name: 'Si', freq: 246.94 },
+      { id: 1, note: 'E4', name: 'Mi', freq: 329.63 }
+    ];
+    let current = STRINGS[0], ctx = null, analyser = null, stream = null, raf = null, active = false;
+    const $ = id => document.getElementById(id);
+    const stringsBox = $('et-strings'), statusEl = $('et-status'), freqEl = $('et-freq'), needle = $('et-needle'), micBtn = $('et-mic-btn'), refBtn = $('et-ref-btn');
+    if (!stringsBox || !micBtn || !refBtn) return;
+
+    const setBulb = c => { ['red','yellow','green'].forEach(k => $(`et-${k}`)?.classList.toggle('on', k === c)); };
+    const render = () => {
+      stringsBox.innerHTML = '';
+      STRINGS.forEach(s => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = s.id === current.id ? 'active' : '';
+        b.innerHTML = `<small>${s.id}ª</small><br><strong>${s.note}</strong>`;
+        b.onclick = () => { current = s; render(); setBulb(null); needle.style.left = '50%'; freqEl.textContent = `Alvo: ${s.freq.toFixed(1)} Hz (${s.id}ª — ${s.name})`; };
+        stringsBox.appendChild(b);
+      });
+    };
+    function detectPitch(buf, sr) {
+      let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+      if (Math.sqrt(rms / buf.length) < 0.015) return -1;
+      let bestLag = -1, bestCorr = 0;
+      for (let lag = Math.floor(sr / 450); lag <= Math.floor(sr / 60); lag++) {
+        let corr = 0; for (let i = 0; i < buf.length - lag; i++) corr += buf[i] * buf[i + lag];
+        if (corr > bestCorr) { bestCorr = corr; bestLag = lag; }
+      }
+      return bestLag > 0 ? sr / bestLag : -1;
+    }
+    function loop() {
+      if (!active || !analyser || !ctx) return;
+      const buf = new Float32Array(analyser.fftSize);
+      analyser.getFloatTimeDomainData(buf);
+      const freq = detectPitch(buf, ctx.sampleRate);
+      if (freq > 0) {
+        const cents = 1200 * Math.log2(freq / current.freq);
+        needle.style.left = `${50 + Math.max(-50, Math.min(50, cents))}%`;
+        freqEl.textContent = `Ouvido: ${freq.toFixed(1)} Hz (${cents >= 0 ? '+' : ''}${cents.toFixed(0)} cents)`;
+        if (Math.abs(cents) <= 6) { setBulb('green'); statusEl.textContent = `✅ ${current.note} afinada`; }
+        else if (Math.abs(cents) <= 25) { setBulb('yellow'); statusEl.textContent = cents < 0 ? 'Aperte ↑' : 'Afrouxe ↓'; }
+        else { setBulb('red'); statusEl.textContent = cents < 0 ? 'Muito grave ↑' : 'Muito agudo ↓'; }
+      }
+      raf = requestAnimationFrame(loop);
+    }
+    async function stopMic() {
+      if (!active) return;
+      cancelAnimationFrame(raf); stream?.getTracks().forEach(t => t.stop()); await ctx?.close();
+      ctx = analyser = stream = null; active = false;
+      micBtn.textContent = 'Habilitar microfone'; micBtn.classList.remove('bg-rose-600');
+      setBulb(null); needle.style.left = '50%'; statusEl.textContent = 'Microfone desligado';
+    }
+    micBtn.onclick = async () => {
+      if (active) return stopMic();
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+        refBtn.classList.add('et-ref-highlight');
+        statusEl.textContent = 'Microfone indisponível neste contexto. Use "Ouvir corda".';
+        return;
+      }
+      try {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
+        ctx.createMediaStreamSource(stream).connect(analyser);
+        active = true; refBtn.classList.remove('et-ref-highlight');
+        micBtn.textContent = 'Parar microfone'; micBtn.classList.add('bg-rose-600');
+        statusEl.textContent = `Toque ${current.note}`; loop();
+      } catch (err) {
+        refBtn.classList.add('et-ref-highlight');
+        statusEl.textContent = `${err?.name || 'Erro'}: use "Ouvir corda".`;
+      }
+    };
+    refBtn.onclick = () => AudioEngine.playGuitarNote(current.freq, 2.0, 0, 0.25);
+    window.stopEvoluaTuner = stopMic;
+    render();
+  })();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDgrWps8z037FD__7Rpm5JT-V1NzJoo3oc",
+      authDomain: "evolua-violao.firebaseapp.com",
+      projectId: "evolua-violao",
+      storageBucket: "evolua-violao.firebasestorage.app",
+      messagingSenderId: "509117411833",
+      appId: "1:509117411833:web:3f07a56483f47ea6cf0d28"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const btnSubmit = document.getElementById('fbAuthSubmitBtn');
+    const btnLogout = document.getElementById('fbAuthLogoutBtn');
+    const feedback = document.getElementById('fbAuthFeedback');
+    const SHEETS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwtRmA0pJG2fv_Wmt64QPmDSJhhW532RQt_0B_udRVnWkfdJekR-2WXcmdb2Jtk4pjkaA/exec';
+
+    function setFeedback(msg, isError = false) {
+      if (!feedback) return;
+      feedback.textContent = msg;
+      feedback.className = `text-xs min-h-[18px] ${isError ? 'text-rose-400 font-semibold' : 'text-emerald-400'}`;
+    }
+
+    async function loadOrCreateStudent(user, typedName = '') {
+      const ref = doc(db, 'students', user.uid);
+      const snap = await getDoc(ref);
+      if (!snap.exists()) {
+        const cleanName = typedName || user.email.split('@')[0];
+        await setDoc(ref, { name: cleanName, email: user.email, completedModules: [], origin: 'evolua-violao.github.io', createdAt: serverTimestamp() });
+        return { name: cleanName, email: user.email, completedModules: [] };
+      }
+      return snap.data();
+    }
+
+    function applyStudent(data) {
+      if (Array.isArray(data?.completedModules)) {
+        completedModules = data.completedModules;
+        localStorage.setItem('evolua_violao_completed', JSON.stringify(completedModules));
+        updateProgressUI();
+        renderSidebar();
+      }
+      saveStudentProfile({ name: data?.name || auth.currentUser?.email?.split('@')[0] || 'Aluno', email: auth.currentUser?.email || '', unlocked: true });
+      document.getElementById('accessGateOverlay')?.classList.add('hidden');
+    }
+
+    window.syncEvoluaProgressToCloud = async (modulesList) => {
+      const user = auth.currentUser;
+      if (!user) return;
+      try {
+        await setDoc(doc(db, 'students', user.uid), { completedModules: modulesList, updatedAt: serverTimestamp() }, { merge: true });
+      } catch (e) { console.warn('Firestore sync:', e); }
+    };
+
+    btnSubmit?.addEventListener('click', async () => {
+      const name = (document.getElementById('fbAuthName')?.value || '').trim();
+      const email = (document.getElementById('fbAuthEmail')?.value || '').trim();
+      const password = document.getElementById('fbAuthPassword')?.value || '';
+      if (!email || !email.includes('@')) return setFeedback('Digite um e-mail válido.', true);
+      if (password.length < 6) return setFeedback('A senha precisa ter pelo menos 6 caracteres.', true);
+
+      btnSubmit.disabled = true;
+      setFeedback('Conectando ao Firebase...');
+      try {
+        let cred;
+        try { cred = await signInWithEmailAndPassword(auth, email, password); }
+        catch (err) {
+          if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+            cred = await createUserWithEmailAndPassword(auth, email, password);
+          } else throw err;
+        }
+        const data = await loadOrCreateStudent(cred.user, name);
+        applyStudent(data);
+        fetch(SHEETS_WEB_APP_URL, {
+          method: 'POST', mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ name: data.name || name, email: cred.user.email, origin: 'evolua-violao.github.io' })
+        }).catch(() => {});
+        setFeedback('Acesso liberado!');
+      } catch (err) {
+        setFeedback(`Erro ao entrar (${err?.code || err?.message || 'falha'}).`, true);
+      } finally {
+        btnSubmit.disabled = false;
+      }
+    });
+
+    btnLogout?.addEventListener('click', async () => {
+      await signOut(auth);
+      document.getElementById('accessGateOverlay')?.classList.remove('hidden');
+      backToStep1();
+      setFeedback('Você saiu da conta.');
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) return;
+      try {
+        const data = await loadOrCreateStudent(user);
+        applyStudent(data);
+      } catch (err) {
+        setFeedback(`Erro ao restaurar sessão: ${err?.code || err?.message}`, true);
+      }
+    });
+  </script>
+</body>
+</html>
