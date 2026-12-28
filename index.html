@@ -6,338 +6,932 @@
   <title>Evolua Escola de Violão por Flávio Nights</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            amberbrand: {
-              50: '#fffbeb',
-              100: '#fef3c7',
-              500: '#f59e0b',
-              600: '#d97706',
-              700: '#b45309',
-            }
-          }
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
         }
       }
-    }
+    };
   </script>
   <style>
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.6); }
-    .tab-scroll { font-family: 'JetBrains Mono', monospace; white-space: pre; overflow-x: auto; }
-    @keyframes pulseBeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
-    .beat-active { animation: pulseBeat 0.18s ease-out; }
-    .strum-step-active {
-      border-color: #f97316 !important;
-      background-color: rgba(249, 115, 22, 0.22) !important;
-      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.42), 0 6px 16px -3px rgba(249, 115, 22, 0.35) !important;
-      transform: translateY(-3px) scale(1.07);
-    }
-    .strum-dot-active {
-      background-color: #f97316 !important;
-      box-shadow: 0 0 10px #f97316;
-      transform: scale(1.35);
-    }
-    .chord-playing {
-      border-color: #f97316 !important;
-      background-color: rgba(249, 115, 22, 0.16) !important;
-      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.38), 0 8px 20px -4px rgba(249, 115, 22, 0.3) !important;
-      transform: translateY(-2px);
-    }
-    html, body { max-width: 100%; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
-    .tab-scroll { -webkit-overflow-scrolling: touch; max-width: 100%; }
-    @media (max-width: 640px) {
-      .table-mobile-scroll { -webkit-overflow-scrolling: touch; }
-      #floatingNarrationBar { left: 0.75rem; right: 0.75rem; bottom: 0.75rem; justify-content: space-between; }
-    }
-    .evolua-tuner { background: #1e293b; color: #f8fafc; border-radius: 16px; padding: 18px; width: 100%; margin: 0 auto; }
-    .et-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .et-head h2 { margin: 0; font-size: 1.05rem; font-weight: 800; }
-    .et-badge { font-size: 0.72rem; padding: 4px 10px; border-radius: 999px; background: #0f172a; color: #38bdf8; font-weight: 700; }
-    .et-strings { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 14px 0; }
-    .et-strings button { background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 10px; padding: 8px 4px; cursor: pointer; font-size: 0.78rem; transition: 0.15s; }
-    .et-strings button:hover { border-color: #38bdf8; }
-    .et-strings button.active { border-color: #38bdf8; background: rgba(56,189,248,0.18); }
-    .et-lights { display: flex; justify-content: center; gap: 14px; padding: 10px 16px; background: #0f172a; border-radius: 999px; width: fit-content; margin: 12px auto; }
-    .et-bulb { width: 30px; height: 30px; border-radius: 50%; background: #334155; transition: 0.15s; }
-    .et-bulb.red.on { background: #ef4444; box-shadow: 0 0 16px #ef4444; }
-    .et-bulb.yellow.on { background: #facc15; box-shadow: 0 0 16px #facc15; }
-    .et-bulb.green.on { background: #22c55e; box-shadow: 0 0 16px #22c55e; }
-    .et-status, .et-freq { text-align: center; margin: 6px 0; }
-    .et-status { font-weight: 700; font-size: 0.95rem; }
-    .et-freq { color: #94a3b8; font-size: 0.84rem; font-family: 'JetBrains Mono', monospace; }
-    .et-meter { position: relative; height: 12px; background: #0f172a; border-radius: 999px; margin: 14px 0; overflow: hidden; }
-    .et-center { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #22c55e; transform: translateX(-50%); }
-    .et-needle { position: absolute; top: 2px; bottom: 2px; width: 10px; border-radius: 999px; background: #38bdf8; left: 50%; transform: translateX(-50%); transition: left 0.08s linear; }
-    .et-actions { display: flex; gap: 10px; }
-    .et-actions button { flex: 1; padding: 10px; border: 0; border-radius: 10px; font-weight: 700; font-size: 0.85rem; cursor: pointer; transition: 0.15s; }
-    #et-mic-btn { background: #38bdf8; color: #0f172a; }
-    #et-mic-btn.on { background: #ef4444; color: #fff; }
-    #et-ref-btn { background: #334155; color: #f8fafc; }
+    .tab-scroll::-webkit-scrollbar { height: 6px; }
+    .tab-scroll::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; }
+    .table-mobile-scroll { -webkit-overflow-scrolling: touch; }
+    #et-strings { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+    #et-strings button { padding: 8px 4px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; cursor: pointer; font-size: 12px; }
+    #et-strings button.active { background: #f59e0b; color: #0f172a; border-color: #f59e0b; font-weight: 800; }
+    .et-bulbs { display: flex; justify-content: center; gap: 16px; margin: 10px 0; }
+    .et-bulb { width: 18px; height: 18px; border-radius: 9999px; opacity: 0.22; transition: 0.15s; }
+    .et-bulb.on { opacity: 1; box-shadow: 0 0 12px currentColor; }
+    #et-red { background: #ef4444; color: #ef4444; }
+    #et-yellow { background: #eab308; color: #eab308; }
+    #et-green { background: #22c55e; color: #22c55e; }
+    .et-meter { position: relative; height: 12px; border-radius: 9999px; background: #1e293b; overflow: hidden; margin: 8px 0 12px; }
+    #et-needle { position: absolute; top: 0; bottom: 0; width: 4px; left: 50%; transform: translateX(-50%); background: #f8fafc; transition: left 0.08s linear; }
+    .et-ref-highlight { outline: 2px solid #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.25); }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-amber-500/20 selection:text-amber-700 dark:selection:text-amber-300 transition-colors duration-200">
-  <!-- Top Header -->
-  <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-    <div class="max-w-7xl mx-auto px-2.5 sm:px-6 min-h-[4rem] py-2 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-3">
-        <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Abrir Menu">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-          </svg>
-        </button>
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-sm">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
-            </svg>
-          </div>
-          <div>
-            <h1 class="text-xs sm:text-base font-extrabold tracking-tight leading-tight">Evolua Escola de Violão</h1>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">por Flávio Nights</p>
-          </div>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Barra superior -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="mobileMenuBtn" type="button" class="lg:hidden p-2 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700" aria-label="Abrir menu">☰</button>
+        <div class="min-w-0">
+          <div class="font-black text-sm sm:text-base text-amber-400 truncate">Evolua Escola de Violão</div>
+          <div class="text-[11px] text-slate-400 truncate">por Flávio Nights • GitHub + Firebase</div>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2">
-        <button onclick="openPixSupportModal()" class="flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30 hover:bg-teal-500/25 transition" title="Apoiar o projeto via PIX">
-          <span>💠</span>
-          <span class="hidden md:inline">Apoiar PIX</span>
-        </button>
-        <button onclick="openSongsCatalog()" class="flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition">
-          <span>🎸</span>
-          <span class="hidden sm:inline">Músicas & Cifras</span>
-          <span class="hidden xs:inline sm:hidden">Músicas</span>
-        </button>
-        <button onclick="toggleToolModal('tunerModal')" class="flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 hover:bg-emerald-500/20 transition">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span class="hidden sm:inline">Afinador</span>
-        </button>
-        <button onclick="toggleToolModal('metronomeModal')" class="flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20 hover:bg-indigo-500/20 transition">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-          <span class="hidden sm:inline">Metrônomo</span>
-        </button>
-        <button onclick="toggleToolModal('chordFinderModal')" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-          <span>Dicionário</span>
-        </button>
-        <button id="themeToggle" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Alternar Tema">
-          <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-          <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
-        </button>
+      <div class="hidden md:flex items-center gap-3 w-56">
+        <div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden">
+          <div id="globalProgressBar" class="h-full bg-amber-500 transition-all duration-300" style="width:0%"></div>
+        </div>
+        <span id="progressText" class="text-xs font-bold text-amber-400">0%</span>
       </div>
-    </div>
-    <div class="w-full h-1 bg-slate-200 dark:bg-slate-800">
-      <div id="globalProgressBar" class="h-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all duration-300" style="width: 0%"></div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="openSongsCatalog()" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">Músicas</button>
+        <button onclick="toggleToolModal('tunerModal')" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Afinador</button>
+        <button onclick="toggleToolModal('metronomeModal')" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">Metrônomo</button>
+        <button onclick="toggleToolModal('chordFinderModal')" type="button" class="hidden sm:inline-flex px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">Acordes</button>
+        <button onclick="openPixSupportModal()" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-bold">PIX</button>
+        <button id="themeToggle" type="button" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs" title="Alternar tema">🌓</button>
+      </div>
     </div>
   </header>
 
-  <div class="max-w-7xl mx-auto flex relative">
-    <div id="sidebarOverlay" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 hidden lg:hidden" onclick="closeSidebar()"></div>
-    <aside id="sidebar" class="fixed lg:sticky top-16 left-0 z-40 w-[85vw] max-w-[20rem] lg:w-80 h-[calc(100vh-4rem)] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 overflow-y-auto transform -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col justify-between">
-      <div class="p-4 space-y-5">
-        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70">
-          <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
-            <span class="text-slate-600 dark:text-slate-300">Seu Progresso</span>
-            <span id="progressText" class="text-amber-600 dark:text-amber-400 font-bold">0%</span>
-          </div>
-          <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-            <div id="sidebarProgressBar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width: 0%"></div>
-          </div>
-          <p id="completedCountText" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">0 de 13 módulos concluídos</p>
+  <!-- Overlay mobile sidebar -->
+  <div id="sidebarOverlay" onclick="closeSidebar()" class="fixed inset-0 z-30 bg-black/60 hidden lg:hidden"></div>
+
+  <div class="flex-1 max-w-7xl w-full mx-auto flex">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 shrink-0 bg-slate-900 border-r border-slate-800 p-4 space-y-4 transform -translate-x-full lg:translate-x-0 transition-transform overflow-y-auto">
+      <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-slate-300">Seu Progresso</span>
+          <button onclick="openPixSupportModal()" type="button" class="text-amber-400 hover:underline font-semibold">Conta / PIX</button>
         </div>
-        <nav id="moduleNav" class="space-y-4"></nav>
+        <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+          <div id="sidebarProgressBar" class="h-full bg-emerald-500 transition-all duration-300" style="width:0%"></div>
+        </div>
+        <div id="completedCountText" class="text-[11px] text-slate-400">0 de 12 módulos concluídos</div>
       </div>
-      <div class="p-4 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
-        <p class="font-semibold text-slate-700 dark:text-slate-300">Dica de Estudo:</p>
-        <p class="mt-0.5 leading-relaxed">Pratique 15 a 30 minutos todos os dias. A constância vence a intensidade!</p>
-      </div>
+
+      <nav id="moduleNav" class="space-y-4"></nav>
     </aside>
 
-    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24">
-      <div id="lessonContainer" class="max-w-4xl mx-auto space-y-8"></div>
-      <div class="max-w-4xl mx-auto mt-10 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <button id="btnPrevModule" onclick="navigateModule(-1)" class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center justify-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-          <span>Módulo Anterior</span>
+    <!-- Conteúdo principal -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 space-y-6">
+      <div id="lessonContainer"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800">
+        <button id="btnPrevModule" onclick="navigateModule(-1)" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold transition">
+          ← Módulo Anterior
         </button>
-        <button id="btnCompleteAndNext" onclick="completeCurrentAndNext()" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white text-sm font-bold shadow-sm hover:opacity-95 transition flex items-center justify-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        <button id="btnCompleteNext" onclick="completeCurrentAndNext()" type="button" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-black transition">
           <span id="btnCompleteLabel">Concluir Módulo & Avançar</span>
         </button>
       </div>
     </main>
   </div>
 
-  <!-- Portal de Cadastro & PIX -->
-  <div id="accessGateOverlay" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-6 my-auto">
-      <div class="text-center space-y-2">
-        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-md mx-auto">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
-          </svg>
-        </div>
-        <h2 class="text-xl sm:text-2xl font-black tracking-tight">Evolua Escola de Violão</h2>
-        <p class="text-xs font-semibold text-amber-600 dark:text-amber-400">por Flávio Nights • Plataforma Interativa Completa</p>
-      </div>
-
+  <!-- Gate de Acesso / Firebase Auth + PIX -->
+  <div id="accessGateOverlay" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-lg rounded-3xl bg-slate-900 border border-slate-800 p-6 space-y-5 my-auto">
       <div id="gateStep1" class="space-y-4">
-        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 text-center leading-relaxed">
-          Faça seu cadastro rápido abaixo para registrar seu progresso nas aulas e liberar o acesso ao método completo.
-        </p>
-        <div class="space-y-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Seu Nome Completo</label>
-            <input id="studentNameInput" type="text" placeholder="Ex: João Silva" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Seu E-mail Google (Gmail)</label>
-            <input id="studentEmailInput" type="email" placeholder="seuemail@gmail.com" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-          </div>
+        <div>
+          <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300">Acesso Persistente • Firebase</span>
+          <h2 class="text-2xl font-black mt-2">Entrar ou Cadastrar no Evolua</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Seu e-mail, senha e progresso das aulas ficam salvos na nuvem para você não precisar se cadastrar de novo no celular ou no notebook.
+          </p>
         </div>
-        <p id="gateStep1Error" class="hidden text-xs font-bold text-rose-500 text-center"></p>
-        <button onclick="proceedToPixStep()" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:opacity-95 text-white font-extrabold text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12.545,10.239v3.821h5.445c-0.712,2.315-2.647,3.972-5.445,3.972c-3.332,0-6.033-2.701-6.033-6.032s2.701-6.032,6.033-6.032c1.498,0,2.866,0.549,3.921,1.453l2.814-2.814C17.503,2.988,15.139,2,12.545,2C7.021,2,2.543,6.477,2.543,12s4.478,10,10.002,10c8.396,0,10.249-7.85,9.426-11.748L12.545,10.239z"/></svg>
-          <span>Continuar com Conta Google</span>
-        </button>
+
+        <div id="firebaseAuthPanel" class="space-y-2.5">
+          <input id="fbAuthName" type="text" placeholder="Seu nome completo"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 text-white border border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <input id="fbAuthEmail" type="email" placeholder="Seu e-mail"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 text-white border border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <input id="fbAuthPassword" type="password" placeholder="Senha (mínimo 6 caracteres)"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 text-white border border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+
+          <div class="flex gap-2 pt-1">
+            <button id="fbAuthSubmitBtn" type="button"
+              class="flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition cursor-pointer">
+              Entrar / Cadastrar
+            </button>
+            <button id="fbAuthLogoutBtn" type="button"
+              class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition cursor-pointer">
+              Sair
+            </button>
+          </div>
+          <p id="fbAuthFeedback" role="status" class="text-xs text-amber-300 min-h-[18px]"></p>
+        </div>
+
+        <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+          <span>Quer apoiar o projeto via PIX?</span>
+          <button onclick="showGateStep2()" type="button" class="text-amber-400 hover:underline font-bold">Ver QR Code PIX →</button>
+        </div>
       </div>
 
       <div id="gateStep2" class="hidden space-y-4">
-        <div class="p-3.5 rounded-2xl bg-teal-500/10 border border-teal-500/30 text-center space-y-1">
-          <div class="text-xs font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-300">Apoie Este Projeto Educacional • Valor Livre</div>
-          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Olá, <strong id="gateWelcomeStudentName">Aluno</strong>! Este material completo foi preparado com carinho. Faça uma <strong>colaboração via PIX de qualquer valor</strong> (valor 100% livre) pelo QR Code abaixo para desbloquear todo o curso.
-          </p>
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-black text-amber-400">Colaboração PIX • <span id="gateWelcomeStudentName">Aluno</span></h3>
+          <button onclick="backToStep1()" type="button" class="text-xs text-slate-400 hover:text-white">← Voltar ao login</button>
         </div>
-        <div class="flex flex-col items-center justify-center p-4 rounded-2xl bg-white border-2 border-slate-200 shadow-inner space-y-2.5">
-          <div id="pixQrCanvasBox" class="p-2 bg-white rounded-xl flex items-center justify-center"></div>
-          <span class="text-[11px] font-bold text-slate-600 text-center">Abra o app do seu banco → Ler QR Code PIX (Valor Livre)</span>
+        <p class="text-xs text-slate-300">A contribuição é opcional/livre para apoiar a manutenção do curso.</p>
+        <div class="flex justify-center p-3 rounded-2xl bg-white w-fit mx-auto">
+          <div id="pixQrCanvasBox"></div>
         </div>
-        <div class="space-y-1.5">
-          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">PIX Copia e Cola (Chave Aleatória • Valor Livre)</label>
-          <div class="flex items-center gap-2">
-            <input id="pixCopyPasteCode" type="text" readonly value="" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-[11px] text-slate-700 dark:text-slate-300" />
-            <button type="button" onclick="copyPixCodeToClipboard()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-bold transition shrink-0 cursor-pointer">
-              Copiar PIX
-            </button>
-          </div>
-          <p id="pixCopyStatus" class="hidden text-[11px] font-bold text-emerald-600 dark:text-emerald-400">✓ Código PIX Copia e Cola copiado!</p>
+        <div class="flex gap-2">
+          <input id="pixCopyPasteCode" type="text" readonly class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-[11px] font-mono text-slate-300" />
+          <button onclick="copyPixCodeToClipboard()" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">Copiar</button>
         </div>
-        <div class="flex flex-col sm:flex-row gap-2 pt-1">
-          <button type="button" onclick="backToStep1()" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
-            ← Voltar
-          </button>
-          <button type="button" onclick="unlockCourseAfterPix()" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 text-white font-extrabold text-sm shadow-md transition cursor-pointer">
-            ✓ Já fiz minha colaboração PIX • Acessar Curso
-          </button>
-        </div>
+        <p id="pixCopyStatus" class="hidden text-xs text-emerald-400 font-semibold">Código PIX copiado!</p>
+        <button onclick="unlockCourseAfterPix()" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm">
+          Ir para as aulas
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- Modais -->
-  <div id="tunerModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this)toggleToolModal('tunerModal')">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4">
+  <!-- Modal Afinador -->
+  <div id="tunerModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700 p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="font-black text-lg">Afinador de Violão (440 Hz)</h3>
-        <button type="button" onclick="toggleToolModal('tunerModal')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">Fechar ✕</button>
+        <div>
+          <h3 class="font-black text-base text-emerald-400">Afinador Cromático (440 Hz)</h3>
+          <p class="text-xs text-slate-400">Selecione a corda e habilite o microfone ou ouça o tom</p>
+        </div>
+        <button onclick="toggleToolModal('tunerModal')" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold">✕</button>
       </div>
-      <section id="evolua-tuner" class="evolua-tuner" aria-label="Afinador de Violão">
-        <div class="et-head">
-          <h2>Afinador por Microfone</h2>
-          <span class="et-badge">Microfone sob demanda</span>
+
+      <div id="et-strings"></div>
+
+      <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-center space-y-1">
+        <div class="et-bulbs">
+          <span id="et-red" class="et-bulb"></span>
+          <span id="et-yellow" class="et-bulb"></span>
+          <span id="et-green" class="et-bulb"></span>
         </div>
-        <div class="et-strings" id="et-strings"></div>
-        <div class="et-lights">
-          <span class="et-bulb red" id="et-red" title="Fora do tom"></span>
-          <span class="et-bulb yellow" id="et-yellow" title="Quase lá"></span>
-          <span class="et-bulb green" id="et-green" title="Afinado"></span>
-        </div>
-        <div class="et-status" id="et-status">Escolha uma corda e habilite o microfone</div>
-        <div class="et-freq" id="et-freq">Alvo: 82.4 Hz (6ª — Mi)</div>
-        <div class="et-meter">
-          <div class="et-center"></div>
-          <div class="et-needle" id="et-needle"></div>
-        </div>
-        <div class="et-actions">
-          <button type="button" id="et-mic-btn">Habilitar microfone</button>
-          <button type="button" id="et-ref-btn">Ouvir corda</button>
-        </div>
-      </section>
+        <div class="et-meter"><div id="et-needle"></div></div>
+        <div id="et-status" class="text-sm font-bold text-slate-200">Microfone desligado</div>
+        <div id="et-freq" class="text-xs font-mono text-slate-400">Alvo: 82.4 Hz (6ª — Mi)</div>
+      </div>
+
+      <div class="flex gap-2">
+        <button id="et-mic-btn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition cursor-pointer">
+          Habilitar microfone
+        </button>
+        <button id="et-ref-btn" type="button" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-extrabold text-sm transition cursor-pointer">
+          Ouvir corda
+        </button>
+      </div>
     </div>
   </div>
 
-  <div id="metronomeModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this)toggleToolModal('metronomeModal')">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5">
+  <!-- Modal Metrônomo -->
+  <div id="metronomeModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-slate-900 border border-slate-700 p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="font-black text-lg">Metrônomo</h3>
-        <button type="button" onclick="toggleToolModal('metronomeModal')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">Fechar ✕</button>
+        <h3 class="font-black text-base text-amber-400">Metrônomo</h3>
+        <button onclick="toggleToolModal('metronomeModal')" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold">✕</button>
       </div>
       <div class="text-center space-y-2">
-        <div class="text-5xl font-mono font-black text-indigo-600 dark:text-indigo-400"><span id="bpmDisplay">80</span> <span class="text-sm font-sans text-slate-500">BPM</span></div>
-        <div class="flex items-center justify-center gap-3 py-2">
-          <span id="beatDot1" class="w-4 h-4 rounded-full bg-slate-300 dark:bg-slate-600 transition-transform"></span>
-          <span id="beatDot2" class="w-4 h-4 rounded-full bg-slate-300 dark:bg-slate-600 transition-transform"></span>
-          <span id="beatDot3" class="w-4 h-4 rounded-full bg-slate-300 dark:bg-slate-600 transition-transform"></span>
-          <span id="beatDot4" class="w-4 h-4 rounded-full bg-slate-300 dark:bg-slate-600 transition-transform"></span>
-        </div>
+        <div id="bpmDisplay" class="text-4xl font-black text-white font-mono">80 BPM</div>
+        <input id="bpmSlider" type="range" min="40" max="180" value="80" oninput="updateBpm(this.value)" class="w-full accent-amber-500" />
+        <div id="beatPulse" class="w-6 h-6 rounded-full bg-slate-700 mx-auto transition"></div>
       </div>
-      <input type="range" min="40" max="200" value="80" oninput="updateBpm(this.value)" class="w-full accent-indigo-600 cursor-pointer" />
-      <div class="flex items-center justify-between gap-3">
-        <label class="text-xs font-bold text-slate-600 dark:text-slate-300">Compasso:</label>
-        <select id="timeSigSelect" onchange="resetMetronomeBeats()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer">
-          <option value="4" selected>4/4</option>
-          <option value="3">3/4</option>
-          <option value="2">2/4</option>
-        </select>
-      </div>
-      <button id="metronomeToggleBtn" type="button" onclick="toggleMetronome()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm transition cursor-pointer">
+      <button id="metronomeToggleBtn" onclick="toggleMetronome()" type="button" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-sm">
         Iniciar Metrônomo
       </button>
     </div>
   </div>
 
-  <div id="chordFinderModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this)toggleToolModal('chordFinderModal')">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-3xl w-full max-h-[85vh] flex flex-col p-6 shadow-2xl space-y-4">
+  <!-- Modal Dicionário de Acordes -->
+  <div id="chordFinderModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur flex items-center justify-center p-4">
+    <div class="w-full max-w-3xl max-h-[85vh] overflow-y-auto rounded-3xl bg-slate-900 border border-slate-700 p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="font-black text-lg">Dicionário de Acordes</h3>
-        <button type="button" onclick="toggleToolModal('chordFinderModal')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">Fechar ✕</button>
+        <h3 class="font-black text-base text-amber-400">Dicionário de Acordes</h3>
+        <button onclick="toggleToolModal('chordFinderModal')" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold">✕</button>
       </div>
-      <input type="text" placeholder="Buscar acorde (ex: C, Am, F#m, D7M)..." oninput="renderChordSearchResults(this.value)" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-      <div id="chordSearchResults" class="grid grid-cols-2 sm:grid-cols-4 gap-3 overflow-y-auto pr-1"></div>
+      <input type="text" placeholder="Filtrar acorde (ex.: C, Am, F, D7M)..." oninput="renderChordSearchResults(this.value)" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+      <div id="chordSearchResults" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
     </div>
   </div>
 
-  <div id="floatingNarrationBar" class="fixed bottom-4 right-4 z-50 hidden items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-slate-900/95 dark:bg-slate-800/95 text-white border border-amber-500/40 shadow-2xl backdrop-blur-md">
-    <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
-    <span class="text-xs font-bold text-amber-300">Narrando</span>
-    <select id="globalNarrationRate" onchange="NarrationEngine.setRate(this.value)" class="bg-slate-800 dark:bg-slate-700 text-white text-xs font-bold px-2 py-1 rounded-lg border border-slate-600 focus:outline-none">
-      <option value="0.75">0.75x</option>
-      <option value="1" selected>1.0x</option>
-      <option value="1.25">1.25x</option>
-      <option value="1.5">1.5x</option>
-    </select>
-    <button onclick="NarrationEngine.stop()" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold transition">
-      ⏹ Parar
-    </button>
-  </div>
-
   <script>
-    // Cole aqui os mesmos blocos JS da v4_6_2, com a alteração abaixo em proceedToPixStep():
-    // origin: window.location.origin || 'https://github.io/evoluaescoladeviolao'
+    // ==========================================
+    // 1. ÁUDIO, NARRAÇÃO & METRÔNOMO
+    // ==========================================
+    const AudioEngine = {
+      ctx: null,
+      ensureCtx() {
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        return this.ctx;
+      },
+      playGuitarNote(freq, duration = 1.4, delay = 0, volume = 0.2) {
+        const ctx = this.ensureCtx();
+        const start = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(volume, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0008, start + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + duration + 0.05);
+      },
+      playStrum(chordName, dir = 'down', mute = false) {
+        const freqs = CHORD_FREQS[chordName] || [130.81, 164.81, 196.00, 261.63, 329.63];
+        if (mute) {
+          this.playGuitarNote(110, 0.08, 0, 0.12);
+          return;
+        }
+        const list = dir === 'up' ? [...freqs].reverse() : freqs;
+        list.forEach((f, idx) => this.playGuitarNote(f, 0.9, idx * 0.035, 0.14));
+      }
+    };
+
+    const NarrationEngine = {
+      rate: 1,
+      activeId: null,
+      stop() {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        this.activeId = null;
+        document.querySelectorAll('[data-narrate-btn]').forEach(btn => {
+          btn.innerHTML = '<span>🔊</span><span>Ouvir</span>';
+        });
+      },
+      setRate(val) {
+        this.rate = parseFloat(val) || 1;
+      },
+      toggle(blockId, btn) {
+        if (this.activeId === blockId) {
+          this.stop();
+          return;
+        }
+        this.stop();
+        const el = document.getElementById(blockId);
+        if (!el || !('speechSynthesis' in window)) return;
+        const clone = el.cloneNode(true);
+        clone.querySelectorAll('.narration-toolbar, svg, pre').forEach(n => n.remove());
+        const text = (clone.innerText || '').trim().slice(0, 1200);
+        if (!text) return;
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'pt-BR';
+        utter.rate = this.rate;
+        utter.onend = () => this.stop();
+        utter.onerror = () => this.stop();
+        this.activeId = blockId;
+        if (btn) btn.innerHTML = '<span>⏹</span><span>Parar</span>';
+        window.speechSynthesis.speak(utter);
+      }
+    };
+
+    let metronomeInterval = null, metronomeBpm = 80, beatCount = 0;
+    function updateBpm(val) {
+      metronomeBpm = parseInt(val, 10) || 80;
+      document.getElementById('bpmDisplay').textContent = `${metronomeBpm} BPM`;
+      if (metronomeInterval) { stopMetronome(); startMetronome(); }
+    }
+    function startMetronome() {
+      const intervalMs = (60 / metronomeBpm) * 1000;
+      const pulse = document.getElementById('beatPulse');
+      const tick = () => {
+        const accent = beatCount % 4 === 0;
+        AudioEngine.playGuitarNote(accent ? 880 : 587.33, 0.06, 0, accent ? 0.2 : 0.12);
+        if (pulse) {
+          pulse.className = `w-6 h-6 rounded-full mx-auto transition ${accent ? 'bg-amber-400 scale-125' : 'bg-emerald-400 scale-110'}`;
+          setTimeout(() => { if (pulse) pulse.className = 'w-6 h-6 rounded-full bg-slate-700 mx-auto transition'; }, 110);
+        }
+        beatCount++;
+      };
+      beatCount = 0;
+      tick();
+      metronomeInterval = setInterval(tick, intervalMs);
+      document.getElementById('metronomeToggleBtn').textContent = 'Parar Metrônomo';
+    }
+    function stopMetronome() {
+      clearInterval(metronomeInterval);
+      metronomeInterval = null;
+      document.getElementById('metronomeToggleBtn').textContent = 'Iniciar Metrônomo';
+    }
+    function toggleMetronome() { metronomeInterval ? stopMetronome() : startMetronome(); }
+
+    // ==========================================
+    // 2. ACORDES, BATIDAS & ILUSTRAÇÕES
+    // ==========================================
+    const CHORD_FREQS = {
+      'C': [130.81, 164.81, 196.00, 261.63, 329.63],
+      'D': [146.83, 220.00, 293.66, 369.99],
+      'E': [82.41, 123.47, 164.81, 207.65, 246.94, 329.63],
+      'F': [87.31, 130.81, 174.61, 220.00, 261.63, 349.23],
+      'G': [98.00, 123.47, 146.83, 196.00, 246.94, 392.00],
+      'A': [110.00, 164.81, 220.00, 277.18, 329.63],
+      'Am': [110.00, 164.81, 220.00, 261.63, 329.63],
+      'Dm': [146.83, 220.00, 293.66, 349.23],
+      'Em': [82.41, 123.47, 164.81, 196.00, 246.94, 329.63],
+      'Bm': [123.47, 185.00, 246.94, 293.66, 369.99],
+      'F#m': [92.50, 138.59, 185.00, 220.00, 277.18, 369.99],
+      'C#m': [138.59, 207.65, 277.18, 329.63, 415.30]
+    };
+
+    const CHORD_DB = {
+      'C': { open: ['x','0','1','0'], dots: [[5,3,3],[4,2,2],[2,1,1]] },
+      'D': { open: ['x','x','0'], dots: [[3,2,1],[1,2,2],[2,3,3]] },
+      'E': { open: ['0','0','0'], dots: [[5,2,2],[4,2,3],[3,1,1]] },
+      'F': { open: [], dots: [[5,3,3],[4,3,4],[3,2,2]], barre: 1 },
+      'G': { open: ['0','0','0'], dots: [[6,3,2],[5,2,1],[1,3,3]] },
+      'A': { open: ['x','0','0'], dots: [[4,2,1],[3,2,2],[2,2,3]] },
+      'Am': { open: ['x','0','0'], dots: [[4,2,2],[3,2,3],[2,1,1]] },
+      'Dm': { open: ['x','x','0'], dots: [[3,2,2],[1,1,1],[2,3,3]] },
+      'Em': { open: ['0','0','0','0'], dots: [[5,2,2],[4,2,3]] },
+      'Bm': { open: ['x'], dots: [[4,4,3],[3,4,4],[2,3,2]], barre: 2 },
+      'F#m': { open: [], dots: [[5,4,3],[4,4,4]], barre: 2 },
+      'C#m': { open: ['x'], dots: [[5,6,3],[4,6,4],[3,5,2]], barre: 4 },
+      'F (Sem Pestana)': { open: ['x','x','0'], dots: [[4,3,3],[3,2,2],[2,1,1]] },
+      'Bm7 (Sem Pestana)': { open: ['x'], dots: [[3,2,1],[2,3,2],[1,2,3]] },
+      'F#m7 (Sem Pestana)': { open: ['x'], dots: [[4,2,1],[2,2,2]] },
+      'C#m7 (Sem Pestana)': { open: ['x','x'], dots: [[4,2,1],[2,2,2]] },
+      'C7M': { open: ['x','0','0','0'], dots: [[5,3,3],[4,2,2]] },
+      'D7M': { open: ['x','x','0'], dots: [[3,2,1],[2,2,2],[1,2,3]] },
+      'E7M': { open: ['0','0','0'], dots: [[4,1,1],[3,1,2],[5,2,3]] },
+      'F7M': { open: ['x','x'], dots: [[4,3,3],[3,2,2],[2,1,1]] },
+      'G7M': { open: ['x','x','0','0','0'], dots: [[6,3,2]] },
+      'A7M': { open: ['x','0'], dots: [[4,2,2],[3,1,1],[2,2,3]] },
+      'B7M': { open: ['x'], dots: [[4,4,3],[3,3,2],[2,4,4]] },
+      'C7': { open: ['x','0'], dots: [[5,3,3],[4,2,2],[3,3,4],[2,1,1]] },
+      'D7': { open: ['x','x','0'], dots: [[3,2,2],[2,1,1],[1,2,3]] },
+      'E7': { open: ['0','0','0'], dots: [[5,2,2],[3,1,1]] },
+      'F7': { open: [], dots: [[5,3,3],[3,2,2]], barre: 1 },
+      'G7': { open: ['0','0','0'], dots: [[6,3,3],[5,2,2],[1,1,1]] },
+      'A7': { open: ['x','0'], dots: [[4,2,2],[2,2,3]] },
+      'B7': { open: ['x'], dots: [[5,2,2],[4,1,1],[3,2,3],[1,2,4]] },
+      'Cm7': { open: ['x'], dots: [[4,5,3],[2,4,2]], barre: 3 },
+      'Dm7': { open: ['x','x','0'], dots: [[2,1,1],[1,1,2]] },
+      'Em7': { open: ['0','0','0','0','0'], dots: [[5,2,2]] },
+      'Fm7': { open: [], dots: [[5,3,3]], barre: 1 },
+      'Gm7': { open: [], dots: [[5,5,3]], barre: 3 },
+      'Am7': { open: ['x','0','0','0'], dots: [[4,2,2],[2,1,1]] },
+      'Bm7': { open: ['x'], dots: [[4,4,3],[2,3,2]], barre: 2 },
+      'Cadd9': { open: ['x','0','0'], dots: [[5,3,3],[4,2,2],[2,3,4]] },
+      'D9': { open: ['x','x','0'], dots: [[3,2,1],[1,2,2],[2,5,4]] },
+      'A9': { open: ['x','0','0'], dots: [[4,2,1],[3,2,2]] },
+      'D/F#': { open: ['x','0'], dots: [[6,2,1],[3,2,2],[1,2,3]] },
+      'C/E': { open: ['0','0','0','0'], dots: [[5,3,3],[2,1,1]] },
+      'C/G': { open: ['0','0'], dots: [[6,3,3],[5,3,4],[2,1,1]] },
+      'G/B': { open: ['x','0','0','0'], dots: [[5,2,1],[1,3,3]] },
+      'Am/G': { open: ['0','0'], dots: [[6,3,3],[4,2,2],[2,1,1]] },
+      'A/C#': { open: ['x','0'], dots: [[5,4,3],[3,2,1],[2,2,2]] }
+    };
+
+    function renderChordSVG(name, subtitle = '') {
+      const data = CHORD_DB[name] || { open: ['x','0','0','0','0','0'], dots: [] };
+      const xs = [22, 38, 54, 70, 86, 102];
+      const ys = [36, 56, 76, 96, 116];
+      let svg = `<svg viewBox="0 0 124 132" class="w-24 h-28 mx-auto">`;
+      svg += `<rect x="22" y="34" width="80" height="4" fill="#f8fafc"/>`;
+      ys.slice(1).forEach(y => { svg += `<line x1="22" y1="${y}" x2="102" y2="${y}" stroke="#64748b" stroke-width="1.3"/>`; });
+      xs.forEach((x, i) => { svg += `<line x1="${x}" y1="34" x2="${x}" y2="116" stroke="#94a3b8" stroke-width="${1.8 - i * 0.15}"/>`; });
+      if (data.barre) {
+        const by = 36 + (data.barre - 1) * 20 + 10;
+        svg += `<rect x="18" y="${by - 6}" width="88" height="12" rx="6" fill="#f59e0b" opacity="0.9"/>`;
+      }
+      (data.open || []).forEach((mark, idx) => {
+        const x = xs[idx] || 22;
+        if (mark === 'x') svg += `<text x="${x}" y="24" text-anchor="middle" fill="#ef4444" font-size="11" font-weight="900">✕</text>`;
+        if (mark === '0') svg += `<circle cx="${x}" cy="20" r="4" fill="none" stroke="#10b981" stroke-width="1.8"/>`;
+      });
+      (data.dots || []).forEach(([strNum, fret, finger]) => {
+        const x = xs[6 - strNum] || 54;
+        const y = 36 + (fret - 1) * 20 + 10;
+        svg += `<circle cx="${x}" cy="${y}" r="8" fill="#f59e0b" stroke="#fff" stroke-width="1.2"/>`;
+        svg += `<text x="${x}" y="${y + 3.5}" text-anchor="middle" fill="#fff" font-size="9" font-weight="900">${finger}</text>`;
+      });
+      svg += `</svg>`;
+      return `
+        <button type="button" onclick="AudioEngine.playStrum('${name.replace(/'/g, "\\'")}')" class="p-3 rounded-2xl bg-slate-900 border border-slate-800 hover:border-amber-500/60 transition text-center space-y-1 cursor-pointer">
+          <div class="font-black text-sm text-amber-400">${name}</div>
+          ${subtitle ? `<div class="text-[10px] text-slate-400">${subtitle}</div>` : ''}
+          ${svg}
+          <div class="text-[10px] text-emerald-400 font-semibold">▶ Ouvir acorde</div>
+        </button>
+      `;
+    }
+
+    const StrumAnimator = {
+      timer: null,
+      stop() {
+        if (this.timer) { clearInterval(this.timer); this.timer = null; }
+        document.querySelectorAll('[data-strum-step]').forEach(el => el.classList.remove('ring-2', 'ring-amber-400', 'scale-105'));
+      },
+      play(id, stepsJson) {
+        this.stop();
+        const steps = JSON.parse(decodeURIComponent(stepsJson));
+        let i = 0;
+        const run = () => {
+          document.querySelectorAll(`[data-strum-group="${id}"] [data-strum-step]`).forEach(el => el.classList.remove('ring-2', 'ring-amber-400', 'scale-105'));
+          const step = steps[i % steps.length];
+          const el = document.querySelector(`[data-strum-group="${id}"] [data-strum-step="${i % steps.length}"]`);
+          if (el) el.classList.add('ring-2', 'ring-amber-400', 'scale-105');
+          AudioEngine.playStrum('C', step.dir, !!step.mute);
+          i++;
+          if (i >= steps.length * 2) this.stop();
+        };
+        run();
+        this.timer = setInterval(run, 420);
+      }
+    };
+
+    function renderStrumPattern(title, summary, steps) {
+      const id = 'strum-' + title.replace(/\W+/g, '').toLowerCase();
+      const encoded = encodeURIComponent(JSON.stringify(steps));
+      return `
+        <div data-strum-group="${id}" class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-sm text-amber-400">${title}</div>
+              <div class="text-xs font-mono text-slate-400">${summary}</div>
+            </div>
+            <button type="button" onclick="StrumAnimator.play('${id}', '${encoded}')" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold">▶ Ouvir Batida</button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${steps.map((s, idx) => `
+              <div data-strum-step="${idx}" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-center min-w-[54px] transition">
+                <div class="text-base font-black ${s.mute ? 'text-rose-400' : 'text-emerald-400'}">${s.mute ? '✕' : (s.dir === 'up' ? '↑' : '↓')}</div>
+                <div class="text-[10px] font-mono text-slate-400">${s.count}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    const ILLUSTRATIONS = {
+      postureGuide: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Postura:</strong> Coluna ereta, cintura do violão na perna direita e braço levemente elevado.</div>`,
+      headstockStrings: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Afinação padrão (440 Hz):</strong> 6ª E (Mi) • 5ª A (Lá) • 4ª D (Ré) • 3ª G (Sol) • 2ª B (Si) • 1ª E (Mi).</div>`,
+      guitarAnatomy: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Anatomia:</strong> Cabeça, tarraxas, pestana, braço, trastes, casas, boca, cavalete e corpo.</div>`,
+      handsAnatomy: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Mãos:</strong> Esquerda 1-2-3-4 (dedos) • Direita P-I-M-A (polegar, indicador, médio, anelar).</div>`,
+      fretPlacement: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Dica:</strong> Aperte perto do traste da frente, nunca em cima dele.</div>`,
+      tunerScreen: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Afinador:</strong> Ponteiro verde no centro = corda afinada.</div>`,
+      chordReadingExplained: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Diagramas:</strong> ✕ = não tocar • ○ = corda solta • bolinhas = dedos nas casas.</div>`,
+      barreTechnique: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Pestana:</strong> Gire levemente o dedo 1 para usar a lateral mais firme e mantenha o polegar ao centro atrás do braço.</div>`,
+      capoConcept: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Capotraste:</strong> Funciona como pestana móvel para transpor o tom sem pestana.</div>`,
+      octaveRule: () => `<div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs text-slate-300"><strong>Oitavas:</strong> Pule 1 corda para baixo e avance 2 casas.</div>`,
+      fingerExercise1234: () => `
+        <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <span id="ex1234StepBadge" class="text-xs font-extrabold text-amber-400">6ª Corda • 1ª Casa • Dedo 1</span>
+            <span id="ex1234Counter" class="text-xs font-mono text-slate-400">Passo 1 / 24</span>
+          </div>
+          <svg viewBox="0 0 600 165" class="w-full h-auto">
+            <rect x="90" y="20" width="465" height="125" rx="8" fill="#451a03" stroke="#92400e" stroke-width="2"/>
+            <line id="exLine0" x1="90" y1="36" x2="555" y2="36" stroke="#fbbf24" stroke-width="3"/>
+            <line id="exLine1" x1="90" y1="56" x2="555" y2="56" stroke="#fbbf24" stroke-width="2.5"/>
+            <line id="exLine2" x1="90" y1="76" x2="555" y2="76" stroke="#fbbf24" stroke-width="2"/>
+            <line id="exLine3" x1="90" y1="96" x2="555" y2="96" stroke="#e2e8f0" stroke-width="1.6"/>
+            <line id="exLine4" x1="90" y1="116" x2="555" y2="116" stroke="#e2e8f0" stroke-width="1.3"/>
+            <line id="exLine5" x1="90" y1="136" x2="555" y2="136" stroke="#e2e8f0" stroke-width="1"/>
+            <g id="ex1234Trail"></g>
+            <g id="ex1234DotGroup" transform="translate(150, 36)">
+              <circle id="ex1234DotCircle" r="11" fill="#f59e0b" stroke="#fff" stroke-width="2"/>
+              <text id="ex1234DotText" y="4" text-anchor="middle" fill="#fff" font-size="11" font-weight="900">1</text>
+            </g>
+          </svg>
+          <div class="flex gap-2">
+            <button id="ex1234PlayBtn" onclick="FingerExerciseAnimator.toggle()" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold">⏸ Pausar</button>
+            <select id="ex1234Speed" onchange="FingerExerciseAnimator.setSpeed(this.value)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-xs font-bold">
+              <option value="850">Lento</option>
+              <option value="520" selected>Médio</option>
+              <option value="300">Rápido</option>
+            </select>
+          </div>
+        </div>
+      `
+    };
+
+    const FingerExerciseAnimator = {
+      timer: null, step: 0, speed: 520, isPlaying: true,
+      fretX: [150, 260, 370, 480],
+      stringY: [36, 56, 76, 96, 116, 136],
+      fingerColors: ['#f59e0b', '#0284c7', '#10b981', '#ec4899'],
+      start() {
+        this.stop();
+        if (!document.getElementById('ex1234DotGroup')) return;
+        this.isPlaying = true;
+        this.renderStep();
+        this.timer = setInterval(() => { this.step = (this.step + 1) % 24; this.renderStep(); }, this.speed);
+      },
+      stop() { clearInterval(this.timer); this.timer = null; },
+      toggle() {
+        const btn = document.getElementById('ex1234PlayBtn');
+        if (this.isPlaying) { this.stop(); this.isPlaying = false; if (btn) btn.textContent = '▶ Continuar'; }
+        else { this.start(); if (btn) btn.textContent = '⏸ Pausar'; }
+      },
+      setSpeed(v) { this.speed = parseInt(v, 10) || 520; if (this.isPlaying) this.start(); },
+      renderStep() {
+        const g = document.getElementById('ex1234DotGroup');
+        if (!g) return this.stop();
+        const s = Math.floor(this.step / 4), f = this.step % 4;
+        g.setAttribute('transform', `translate(${this.fretX[f]}, ${this.stringY[s]})`);
+        document.getElementById('ex1234DotCircle')?.setAttribute('fill', this.fingerColors[f]);
+        const t = document.getElementById('ex1234DotText'); if (t) t.textContent = String(f + 1);
+        const b = document.getElementById('ex1234StepBadge'); if (b) b.textContent = `${6 - s}ª Corda • ${f + 1}ª Casa • Dedo ${f + 1}`;
+        const c = document.getElementById('ex1234Counter'); if (c) c.textContent = `Passo ${this.step + 1} / 24`;
+      }
+    };
+
+    // ==========================================
+    // 3. MÚSICAS & MÓDULOS
+    // ==========================================
+    const SONGS_DB = [
+      { id: 'tempo-perdido', title: 'Tempo Perdido', artist: 'Legião Urbana', rhythm: 'Pop Rock', chords: ['C','Am','Em'], url: 'https://www.cifraclub.com.br/legiao-urbana/tempo-perdido/simplificada.html' },
+      { id: 'pais-e-filhos', title: 'Pais e Filhos', artist: 'Legião Urbana', rhythm: 'Pop Rock', chords: ['C','D','G','Em'], url: 'https://www.cifraclub.com.br/legiao-urbana/pais-e-filhos/simplificada.html' },
+      { id: 'que-sorte-a-nossa', title: 'Que Sorte a Nossa', artist: 'Matheus & Kauan', rhythm: 'Sertanejo', chords: ['G','D','Em','C'], url: 'https://www.cifraclub.com.br/matheus-kauan/que-sorte-a-nossa/simplificada.html' },
+      { id: 'trevo-tu', title: 'Trevo (Tu)', artist: 'ANAVITÓRIA', rhythm: 'Dedilhado / MPB', chords: ['C','G','Am','F'], url: 'https://www.cifraclub.com.br/anavitoria/trevo-tu/simplificada.html' }
+    ];
+
+    function renderSongItem(id) {
+      const s = SONGS_DB.find(x => x.id === id);
+      if (!s) return '';
+      return `<div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-950 border border-slate-800"><div><div class="font-bold text-sm">${s.title}</div><div class="text-xs text-slate-400">${s.artist} • ${s.rhythm}</div></div><a href="${s.url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold">Cifra</a></div>`;
+    }
+
+    const MODULES = [
+      { id: 'mod-inicio', group: 'Início', title: 'Boas-vindas, Anatomia & Afinação', render: () => `<div class="space-y-4"><div class="p-6 rounded-3xl bg-slate-900 border border-slate-800"><h2 class="text-2xl font-black text-amber-400">Evolua Escola de Violão</h2><p class="text-sm text-slate-300 mt-2">Método completo do zero ao avançado com áudio, cifra e afinador.</p></div>${ILLUSTRATIONS.postureGuide()}${ILLUSTRATIONS.headstockStrings()}${ILLUSTRATIONS.handsAnatomy()}</div>` },
+      { id: 'mod-aula01', group: 'Iniciante', title: 'Aula 01: Primeiros Acordes e Batidas', render: () => `<div class="space-y-4"><h2 class="text-2xl font-black">Aula 01 • Acordes Naturais</h2>${ILLUSTRATIONS.fingerExercise1234()}<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">${['C','D','E','G','A','Am','Dm','Em'].map(c => renderChordSVG(c)).join('')}</div>${renderStrumPattern('Pop Rock 1', '↓ ↓ ↑ ↑ ↓ ↑', [{dir:'down',count:'1'},{dir:'down',count:'2'},{dir:'up',count:'e'},{dir:'up',count:'3'},{dir:'down',count:'4'},{dir:'up',count:'e'}])}</div>` },
+      { id: 'mod-bonus14', group: 'Iniciante', title: 'Bônus: Repertório Fácil', render: () => `<div class="space-y-3"><h2 class="text-2xl font-black">Repertório Inicial</h2>${SONGS_DB.map(s => renderSongItem(s.id)).join('')}</div>` },
+      { id: 'mod-aula02', group: 'Iniciante', title: 'Aula 02: Pestanas e Substituições', render: () => `<div class="space-y-4"><h2 class="text-2xl font-black">Pestanas</h2>${ILLUSTRATIONS.barreTechnique()}<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">${['F','Bm','F#m','C#m'].map(c => renderChordSVG(c)).join('')}</div></div>` },
+      { id: 'mod-aula03', group: 'Iniciante', title: 'Aula 03: Notas no Braço', render: () => `<div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 text-sm">Escala cromática: C, C#, D, D#, E, F, F#, G, G#, A, A#, B.</div>` },
+      { id: 'mod-aula04', group: 'Iniciante', title: 'Aula 04: Como Ler Cifras', render: () => `<div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 text-sm">C=Dó, D=Ré, E=Mi, F=Fá, G=Sol, A=Lá, B=Si.</div>` },
+      { id: 'mod-aulas05-14', group: 'Ritmos', title: 'Aulas 05 a 14: Ritmos Brasileiros', render: () => `<div class="space-y-3">${renderStrumPattern('Sertanejo', '↓ ↑ ↓ ↑', [{dir:'down',count:'1'},{dir:'up',count:'e'},{dir:'down',count:'2',mute:true},{dir:'up',count:'e'}])}</div>` },
+      { id: 'mod-avancado1', group: 'Avançado', title: 'Módulo 1: Acordes Com 7ª e 9ª', render: () => `<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">${['C7M','D7M','Am7','D9'].map(c => renderChordSVG(c)).join('')}</div>` },
+      { id: 'mod-avancado2', group: 'Avançado', title: 'Módulo 2: CAGED e Capotraste', render: () => `<div class="space-y-3">${ILLUSTRATIONS.capoConcept()}${ILLUSTRATIONS.octaveRule()}</div>` },
+      { id: 'mod-avancado3-6', group: 'Avançado', title: 'Módulos 3 a 6: Campo Harmônico', render: () => `<div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 text-sm font-mono">C - Dm - Em - F - G - Am - B°</div>` },
+      { id: 'mod-avancado7', group: 'Avançado', title: 'Módulo 7: Tablatura e Pentatônica', render: () => `<pre class="p-4 rounded-2xl bg-slate-900 text-sky-400 text-xs tab-scroll">E |---5-8---|\nB |---5-8---|\nG |---5-7---|</pre>` },
+      { id: 'mod-repertorio-geral', group: 'Repertório', title: 'Catálogo de Músicas', render: () => `<div class="space-y-3"><input id="songCatalogSearch" type="text" placeholder="Buscar música..." oninput="filterSongsCatalog()" class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm" /><div id="songsCatalogList" class="space-y-2">${SONGS_DB.map(s => renderSongItem(s.id)).join('')}</div></div>` }
+    ];
+
+    // ==========================================
+    // 4. ESTADO, NAVEGAÇÃO & PIX
+    // ==========================================
+    let currentModuleIndex = 0;
+    let completedModules = JSON.parse(localStorage.getItem('evolua_violao_completed') || '[]');
+
+    function saveStudentProfile(profile) {
+      try { localStorage.setItem('evolua_student_profile', JSON.stringify(profile)); } catch {}
+    }
+    function loadStudentProfile() {
+      try { return JSON.parse(localStorage.getItem('evolua_student_profile') || 'null'); } catch { return null; }
+    }
+    function saveProgress() {
+      localStorage.setItem('evolua_violao_completed', JSON.stringify(completedModules));
+      updateProgressUI();
+      if (typeof window.syncEvoluaProgressToCloud === 'function') {
+        window.syncEvoluaProgressToCloud(completedModules);
+      }
+    }
+    function updateProgressUI() {
+      const pct = Math.round((completedModules.length / MODULES.length) * 100);
+      document.getElementById('globalProgressBar').style.width = pct + '%';
+      document.getElementById('sidebarProgressBar').style.width = pct + '%';
+      document.getElementById('progressText').textContent = pct + '%';
+      document.getElementById('completedCountText').textContent = `${completedModules.length} de ${MODULES.length} módulos concluídos`;
+    }
+    function renderSidebar() {
+      const nav = document.getElementById('moduleNav');
+      nav.innerHTML = MODULES.map((m, i) => `
+        <button onclick="selectModule(${i})" type="button" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 ${i === currentModuleIndex ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'text-slate-300 hover:bg-slate-800'}">
+          <span class="truncate">${m.title}</span>
+          ${completedModules.includes(m.id) ? '<span class="text-emerald-400">✓</span>' : ''}
+        </button>
+      `).join('');
+    }
+    function selectModule(index) {
+      if (index < 0 || index >= MODULES.length) return;
+      NarrationEngine.stop();
+      StrumAnimator.stop();
+      currentModuleIndex = index;
+      const mod = MODULES[index];
+      const container = document.getElementById('lessonContainer');
+      container.innerHTML = `<div id="narrate-${mod.id}" class="space-y-4">
+        <div class="narration-toolbar flex items-center justify-end gap-2">
+          <select onchange="NarrationEngine.setRate(this.value)" class="px-2 py-1 rounded-lg bg-slate-800 text-xs">
+            <option value="0.75">0.75x</option><option value="1" selected>1.0x</option><option value="1.25">1.25x</option>
+          </select>
+          <button type="button" data-narrate-btn="narrate-${mod.id}" onclick="NarrationEngine.toggle('narrate-${mod.id}', this)" class="px-3 py-1 rounded-lg bg-amber-500/15 text-amber-300 text-xs font-bold">🔊 Ouvir</button>
+        </div>
+        ${mod.render()}
+      </div>`;
+      if (mod.id === 'mod-aula01') FingerExerciseAnimator.start(); else FingerExerciseAnimator.stop();
+      renderSidebar();
+      updateProgressUI();
+      closeSidebar();
+    }
+    function navigateModule(delta) { selectModule(currentModuleIndex + delta); }
+    function completeCurrentAndNext() {
+      const mod = MODULES[currentModuleIndex];
+      if (!completedModules.includes(mod.id)) { completedModules.push(mod.id); saveProgress(); }
+      if (currentModuleIndex < MODULES.length - 1) selectModule(currentModuleIndex + 1);
+    }
+    function openSongsCatalog() { const i = MODULES.findIndex(m => m.id === 'mod-repertorio-geral'); if (i >= 0) selectModule(i); }
+    function filterSongsCatalog() {
+      const q = (document.getElementById('songCatalogSearch')?.value || '').toLowerCase().trim();
+      const list = document.getElementById('songsCatalogList');
+      if (!list) return;
+      list.innerHTML = SONGS_DB.filter(s => !q || s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q)).map(s => renderSongItem(s.id)).join('');
+    }
+    function toggleToolModal(id) {
+      const m = document.getElementById(id);
+      if (!m) return;
+      m.classList.toggle('hidden');
+      if (id === 'chordFinderModal' && !m.classList.contains('hidden')) renderChordSearchResults('');
+      if (id === 'metronomeModal' && m.classList.contains('hidden')) stopMetronome();
+      if (id === 'tunerModal' && m.classList.contains('hidden') && typeof window.stopEvoluaTuner === 'function') window.stopEvoluaTuner();
+    }
+    function renderChordSearchResults(q) {
+      const el = document.getElementById('chordSearchResults');
+      if (!el) return;
+      const query = (q || '').trim().toLowerCase();
+      el.innerHTML = Object.keys(CHORD_DB).filter(k => !query || k.toLowerCase().includes(query)).map(k => renderChordSVG(k)).join('');
+    }
+    function closeSidebar() {
+      document.getElementById('sidebar')?.classList.add('-translate-x-full');
+      document.getElementById('sidebarOverlay')?.classList.add('hidden');
+    }
+    document.getElementById('mobileMenuBtn')?.addEventListener('click', () => {
+      document.getElementById('sidebar')?.classList.remove('-translate-x-full');
+      document.getElementById('sidebarOverlay')?.classList.remove('hidden');
+    });
+    document.getElementById('themeToggle')?.addEventListener('click', () => document.documentElement.classList.toggle('dark'));
+
+    // PIX
+    function buildPixPayload(key, name, city) {
+      const f = (id, v) => id + String(v.length).padStart(2, '0') + v;
+      const base = f('00','01') + f('26', f('00','br.gov.bcb.pix') + f('01',key)) + f('52','0000') + f('53','986') + f('58','BR') + f('59',name.slice(0,25)) + f('60',city.slice(0,15)) + f('62',f('05','***')) + '6304';
+      let crc = 0xFFFF;
+      for (let i = 0; i < base.length; i++) { crc ^= base.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1), crc &= 0xFFFF; }
+      return base + crc.toString(16).toUpperCase().padStart(4, '0');
+    }
+    function renderPix() {
+      const payload = buildPixPayload('4303f5c2-14a7-4bcf-9628-b2fbd8ad2542', 'FLAVIO NIGHTS', 'SAO PAULO');
+      const input = document.getElementById('pixCopyPasteCode'); if (input) input.value = payload;
+      const box = document.getElementById('pixQrCanvasBox');
+      if (box && typeof QRCode !== 'undefined') { box.innerHTML = ''; new QRCode(box, { text: payload, width: 190, height: 190 }); }
+    }
+    function showGateStep2() {
+      const p = loadStudentProfile();
+      document.getElementById('gateWelcomeStudentName').textContent = (p?.name || 'Aluno').split(' ')[0];
+      document.getElementById('gateStep1').classList.add('hidden');
+      document.getElementById('gateStep2').classList.remove('hidden');
+    }
+    function backToStep1() {
+      document.getElementById('gateStep2').classList.add('hidden');
+      document.getElementById('gateStep1').classList.remove('hidden');
+    }
+    function copyPixCodeToClipboard() {
+      const input = document.getElementById('pixCopyPasteCode');
+      if (!input) return;
+      navigator.clipboard?.writeText(input.value).catch(() => {});
+      input.select(); document.execCommand('copy');
+      document.getElementById('pixCopyStatus')?.classList.remove('hidden');
+    }
+    function unlockCourseAfterPix() { document.getElementById('accessGateOverlay')?.classList.add('hidden'); }
+    function openPixSupportModal() {
+      renderPix();
+      showGateStep2();
+      document.getElementById('accessGateOverlay')?.classList.remove('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderPix();
+      selectModule(0);
+    });
+  </script>
+
+  <!-- ==========================================
+       5. AFINADOR (MICROFONE + FALLBACK)
+  ========================================== -->
+  <script>
+  (() => {
+    const STRINGS = [
+      { id: 6, note: 'E2', name: 'Mi', freq: 82.41 },
+      { id: 5, note: 'A2', name: 'Lá', freq: 110.00 },
+      { id: 4, note: 'D3', name: 'Ré', freq: 146.83 },
+      { id: 3, note: 'G3', name: 'Sol', freq: 196.00 },
+      { id: 2, note: 'B3', name: 'Si', freq: 246.94 },
+      { id: 1, note: 'E4', name: 'Mi', freq: 329.63 }
+    ];
+    let current = STRINGS[0], ctx = null, analyser = null, stream = null, raf = null, active = false;
+    const $ = id => document.getElementById(id);
+    const stringsBox = $('et-strings'), statusEl = $('et-status'), freqEl = $('et-freq'), needle = $('et-needle'), micBtn = $('et-mic-btn'), refBtn = $('et-ref-btn');
+    if (!stringsBox || !micBtn || !refBtn) return;
+
+    const setBulb = c => { ['red','yellow','green'].forEach(k => $(`et-${k}`)?.classList.toggle('on', k === c)); };
+    const render = () => {
+      stringsBox.innerHTML = '';
+      STRINGS.forEach(s => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = s.id === current.id ? 'active' : '';
+        b.innerHTML = `<small>${s.id}ª</small><br><strong>${s.note}</strong>`;
+        b.onclick = () => { current = s; render(); setBulb(null); needle.style.left = '50%'; freqEl.textContent = `Alvo: ${s.freq.toFixed(1)} Hz (${s.id}ª — ${s.name})`; };
+        stringsBox.appendChild(b);
+      });
+    };
+    function detectPitch(buf, sr) {
+      let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+      if (Math.sqrt(rms / buf.length) < 0.015) return -1;
+      let bestLag = -1, bestCorr = 0;
+      for (let lag = Math.floor(sr / 450); lag <= Math.floor(sr / 60); lag++) {
+        let corr = 0; for (let i = 0; i < buf.length - lag; i++) corr += buf[i] * buf[i + lag];
+        if (corr > bestCorr) { bestCorr = corr; bestLag = lag; }
+      }
+      return bestLag > 0 ? sr / bestLag : -1;
+    }
+    function loop() {
+      if (!active || !analyser || !ctx) return;
+      const buf = new Float32Array(analyser.fftSize);
+      analyser.getFloatTimeDomainData(buf);
+      const freq = detectPitch(buf, ctx.sampleRate);
+      if (freq > 0) {
+        const cents = 1200 * Math.log2(freq / current.freq);
+        needle.style.left = `${50 + Math.max(-50, Math.min(50, cents))}%`;
+        freqEl.textContent = `Ouvido: ${freq.toFixed(1)} Hz (${cents >= 0 ? '+' : ''}${cents.toFixed(0)} cents)`;
+        if (Math.abs(cents) <= 6) { setBulb('green'); statusEl.textContent = `✅ ${current.note} afinada`; }
+        else if (Math.abs(cents) <= 25) { setBulb('yellow'); statusEl.textContent = cents < 0 ? 'Aperte ↑' : 'Afrouxe ↓'; }
+        else { setBulb('red'); statusEl.textContent = cents < 0 ? 'Muito grave ↑' : 'Muito agudo ↓'; }
+      }
+      raf = requestAnimationFrame(loop);
+    }
+    async function stopMic() {
+      if (!active) return;
+      cancelAnimationFrame(raf); stream?.getTracks().forEach(t => t.stop()); await ctx?.close();
+      ctx = analyser = stream = null; active = false;
+      micBtn.textContent = 'Habilitar microfone'; micBtn.classList.remove('bg-rose-600');
+      setBulb(null); needle.style.left = '50%'; statusEl.textContent = 'Microfone desligado';
+    }
+    micBtn.onclick = async () => {
+      if (active) return stopMic();
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+        refBtn.classList.add('et-ref-highlight');
+        statusEl.textContent = 'Microfone indisponível neste contexto. Use "Ouvir corda".';
+        return;
+      }
+      try {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
+        ctx.createMediaStreamSource(stream).connect(analyser);
+        active = true; refBtn.classList.remove('et-ref-highlight');
+        micBtn.textContent = 'Parar microfone'; micBtn.classList.add('bg-rose-600');
+        statusEl.textContent = `Toque ${current.note}`; loop();
+      } catch (err) {
+        refBtn.classList.add('et-ref-highlight');
+        statusEl.textContent = `${err?.name || 'Erro'}: use "Ouvir corda".`;
+      }
+    };
+    refBtn.onclick = () => AudioEngine.playGuitarNote(current.freq, 2.0, 0, 0.25);
+    window.stopEvoluaTuner = stopMic;
+    render();
+  })();
+  </script>
+
+  <!-- ==========================================
+       6. FIREBASE AUTH + FIRESTORE (evolua-violao)
+  ========================================== -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDgrWps8z037FD__7Rpm5JT-V1NzJoo3oc",
+      authDomain: "evolua-violao.firebaseapp.com",
+      projectId: "evolua-violao",
+      storageBucket: "evolua-violao.firebasestorage.app",
+      messagingSenderId: "509117411833",
+      appId: "1:509117411833:web:3f07a56483f47ea6cf0d28"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const btnSubmit = document.getElementById('fbAuthSubmitBtn');
+    const btnLogout = document.getElementById('fbAuthLogoutBtn');
+    const feedback = document.getElementById('fbAuthFeedback');
+
+    function setFeedback(msg, isError = false) {
+      if (!feedback) return;
+      feedback.textContent = msg;
+      feedback.className = `text-xs min-h-[18px] ${isError ? 'text-rose-400 font-semibold' : 'text-emerald-400'}`;
+    }
+
+    async function loadOrCreateStudent(user, typedName = '') {
+      const ref = doc(db, 'students', user.uid);
+      const snap = await getDoc(ref);
+      const origin = window.location.origin || 'https://evolua-violao.github.io';
+      if (!snap.exists()) {
+        const cleanName = typedName || user.email.split('@')[0];
+        await setDoc(ref, {
+          name: cleanName,
+          email: user.email,
+          completedModules: [],
+          origin,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+        return { name: cleanName, email: user.email, completedModules: [] };
+      }
+      const existing = snap.data();
+      if (typedName && typedName !== existing.name) {
+        await setDoc(ref, { name: typedName, origin, updatedAt: serverTimestamp() }, { merge: true });
+        return { ...existing, name: typedName };
+      }
+      return existing;
+    }
+
+    function applyStudent(data) {
+      if (Array.isArray(data?.completedModules)) {
+        completedModules = data.completedModules;
+        localStorage.setItem('evolua_violao_completed', JSON.stringify(completedModules));
+        updateProgressUI();
+        renderSidebar();
+      }
+      saveStudentProfile({
+        name: data?.name || auth.currentUser?.email?.split('@')[0] || 'Aluno',
+        email: auth.currentUser?.email || '',
+        unlocked: true
+      });
+      document.getElementById('accessGateOverlay')?.classList.add('hidden');
+    }
+
+    window.syncEvoluaProgressToCloud = async (modulesList) => {
+      const user = auth.currentUser;
+      if (!user) return;
+      try {
+        await setDoc(doc(db, 'students', user.uid), {
+          completedModules: modulesList,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      } catch (e) { console.warn('Firestore sync:', e); }
+    };
+
+    btnSubmit?.addEventListener('click', async () => {
+      const name = (document.getElementById('fbAuthName')?.value || '').trim();
+      const email = (document.getElementById('fbAuthEmail')?.value || '').trim();
+      const password = document.getElementById('fbAuthPassword')?.value || '';
+      if (!email || !email.includes('@')) return setFeedback('Digite um e-mail válido.', true);
+      if (password.length < 6) return setFeedback('A senha precisa ter pelo menos 6 caracteres.', true);
+
+      btnSubmit.disabled = true;
+      setFeedback('Conectando ao Firebase...');
+      try {
+        let cred;
+        try {
+          cred = await signInWithEmailAndPassword(auth, email, password);
+        } catch (err) {
+          if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+            cred = await createUserWithEmailAndPassword(auth, email, password);
+          } else throw err;
+        }
+        const data = await loadOrCreateStudent(cred.user, name);
+        applyStudent(data);
+        setFeedback('Acesso liberado e salvo no Firestore!');
+      } catch (err) {
+        setFeedback(`Erro ao entrar (${err?.code || err?.message || 'falha'}).`, true);
+      } finally {
+        btnSubmit.disabled = false;
+      }
+    });
+
+    btnLogout?.addEventListener('click', async () => {
+      await signOut(auth);
+      document.getElementById('accessGateOverlay')?.classList.remove('hidden');
+      backToStep1();
+      setFeedback('Você saiu da conta.');
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) return;
+      try {
+        const data = await loadOrCreateStudent(user);
+        applyStudent(data);
+      } catch (err) {
+        setFeedback(`Erro ao restaurar sessão: ${err?.code || err?.message}`, true);
+      }
+    });
   </script>
 </body>
 </html>
